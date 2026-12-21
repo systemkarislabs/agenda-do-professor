@@ -1,5 +1,5 @@
 // Guarda o app no aparelho para abrir sem internet (os dados ficam no armazenamento do app).
-const VERSAO = "agenda-web-2.5.0";
+const VERSAO = "agenda-web-2.5.1";
 const ARQUIVOS = ["./", "index.html", "app.css", "app.js", "config.js", "manifest.webmanifest",
   "icones/apple-touch-icon.png", "icones/icone-192.png", "icones/icone-512.png",
   "fontes/Manrope-Regular.ttf", "fontes/Manrope-SemiBold.ttf", "fontes/Manrope-Bold.ttf", "fontes/Newsreader-Medium.ttf"];
