@@ -192,7 +192,8 @@ function linhaItem(it) {
   const quad = it.t !== "horario";
   const e = escola(it.e);
   const geral = (it.t === "sem_aula" || it.t === "data") && !e;
-  const sub = [quad ? it.r : null, geral ? "todas as escolas" : (e && e.n)].filter(Boolean).join(", ") || it.r;
+  const sub = [quad ? (it.t === "avaliacao" && it.d ? `${it.r} da turma ${it.d}` : it.r) : null,
+    geral ? "todas as escolas" : (e && e.n)].filter(Boolean).join(", ") || it.r;
   const aula = it.t === "horario" && it.tu;
   const etq = aula ? etiquetaAula(it) : (it._fila ? { texto: "Aguardando o notebook", espera: true } : null);
   const filhos = [
