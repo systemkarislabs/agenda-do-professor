@@ -337,6 +337,30 @@ function abaAgenda() {
   ];
 }
 
+// Números da turma (nada por aluno: notas, faltas de cada um e observações ficam no notebook)
+function resumoTurma(r) {
+  if (!r) return [];
+  const caixa = (num, rot) => el("div", { class: "num-turma" }, el("span", { class: "v", texto: num }), el("span", { class: "r", texto: rot }));
+  const nums = [];
+  if (r.cp) nums.push(caixa(`${r.cp[0]} de ${r.cp[1]}`, "conteúdos no período"));
+  else if (r.ca) nums.push(caixa(`${r.ca[0]} de ${r.ca[1]}`, "conteúdos no ano"));
+  nums.push(caixa(String(r.ad || 0), r.ad === 1 ? "aula dada" : "aulas dadas"));
+  if (r.pm != null) nums.push(caixa(`${r.pm}%`, "presença média"));
+  if (r.at != null) nums.push(caixa(String(r.at), r.at === 1 ? "pede atenção" : "pedem atenção"));
+  const blocos = [el("div", { class: "resumo-topo" }, el("h3", { texto: r.per ? `Resumo do ${r.per}` : "Resumo do ano letivo" }),
+    r.ac ? el("span", { class: "n", texto: `${r.ac} ${r.ac === 1 ? "cancelada" : "canceladas"}` }) : null),
+    el("div", { class: "nums-turma" }, nums)];
+  if (r.cp && r.ca) blocos.push(el("p", { class: "resumo-linha", texto: `No ano: ${r.ca[0]} de ${r.ca[1]} conteúdos dados.` }));
+  if (r.ul && r.ul.length) blocos.push(el("h4", { texto: "Últimas aulas" }), el("ul", { class: "resumo-lista" },
+    r.ul.map(([d, t]) => el("li", {}, el("span", { class: "q", texto: dataCurta(d) }), el("span", { texto: t.length ? t.join(", ") : "Sem conteúdo anotado" })))));
+  if (r.px && r.px.length) blocos.push(el("h4", { texto: "Próximos conteúdos" }), el("ul", { class: "resumo-lista" },
+    r.px.map((t) => el("li", {}, el("span", { texto: t })))));
+  if (r.av && r.av.length) blocos.push(el("h4", { texto: "Próximas avaliações" }), el("ul", { class: "resumo-lista" },
+    r.av.map(([d, t]) => el("li", {}, el("span", { class: "q", texto: dataCurta(d) }), el("span", { texto: t })))));
+  blocos.push(el("h4", { texto: "Lista de chamada" }));
+  return [el("div", { class: "resumo-turma" }, blocos)];
+}
+
 // Turmas: só nome e nº de chamada (o resto da ficha fica no notebook)
 function abaTurmas() {
   const out = [...linhaSinc()];
@@ -355,6 +379,7 @@ function abaTurmas() {
     out.push(el("section", { class: "cartao lista" },
       el("div", { class: "cartao-topo" }, el("h2", { texto: sel.n }), el("span", { class: "n", texto: String(sel.a.length) })),
       e ? el("div", { class: "item-sub turma-escola" }, marcaEscola(e) || bolinha(e.c), el("span", { texto: e.n })) : null,
+      ...resumoTurma(sel.r),
       sel.a.length
         ? el("ol", { class: "chamada" }, sel.a.map(([n, nome]) => el("li", {}, el("span", { class: "num", texto: n === null ? "–" : String(n) }), el("span", { texto: nome }))))
         : el("p", { class: "vazio", texto: "Nenhum aluno nesta turma ainda." })));
@@ -367,7 +392,7 @@ function abaTurmas() {
       el("div", {}, el("p", { class: "item-titulo", texto: t.n }), el("div", { class: "item-sub" }, marcaEscola(e), el("span", { texto: sub }))),
       icone("dir"));
   })));
-  out.push(el("p", { class: "nota-rodape", texto: "Aqui aparecem só o nome e o número de chamada. A ficha de cada aluno fica no notebook." }));
+  out.push(el("p", { class: "nota-rodape", texto: "Aqui aparecem o nome, o número de chamada e os números da turma. Notas, faltas de cada aluno e observações ficam no notebook." }));
   return out;
 }
 
