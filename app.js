@@ -354,7 +354,7 @@ function entrar(silencioso) {
   if (!cid) return;
   const st = crypto.getRandomValues(new Uint32Array(4)).join("-");
   gravar(K.estado, { st, aba: estado.aba, dia: iso(estado.dia), silencioso: !!silencioso });
-  const volta = location.origin + location.pathname;
+  const volta = location.origin + location.pathname.replace(/index\.html$/, "");
   const conta = ler(K.conta);
   const p = new URLSearchParams({ client_id: cid, redirect_uri: volta, response_type: "token", scope: ESCOPOS,
     include_granted_scopes: "true", state: st });
