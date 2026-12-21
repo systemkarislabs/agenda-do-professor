@@ -21,6 +21,7 @@ const ICONES = {
   hoje: "M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z",
   sol: "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM11 1h2v3h-2zm0 19h2v3h-2zM3.51 4.93l1.42-1.42 2.12 2.12-1.42 1.42zm12.02 12.02 1.42-1.42 2.12 2.12-1.42 1.42zM20 11h3v2h-3zM1 11h3v2H1zm15.53-5.37 2.12-2.12 1.42 1.42-2.12 2.12zM3.51 19.07l2.12-2.12 1.42 1.42-2.12 2.12z",
   mes: "M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-2 .9-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2zM7 12h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2zm-8 4h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2z",
+  turmas: "M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z",
   esq: "M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z",
   dir: "M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
 };
@@ -88,6 +89,7 @@ const estado = {
   sinc: "",
   erro: "",
   buscando: false,
+  turma: null,
 };
 
 function cliente() {
@@ -149,15 +151,15 @@ function desenharCabeca() {
     el("span", { class: "ponto" + (mesmoDia(x, h) ? " hoje" : "") })));
   }
   const cab = document.getElementById("cabeca");
-  cab.replaceChildren(
+  cab.replaceChildren(...[
     el("div", { class: "cab-linha" },
       el("div", { class: "cab-textos" },
-        el("div", { class: "cab-mes", texto: `${maiuscula(MESES[d.getMonth()])} de ${d.getFullYear()}` }),
-        el("h1", { class: "cab-titulo", texto: estado.aba === "hoje" ? "Meu dia" : "Agenda" })),
+        el("div", { class: "cab-mes", texto: estado.aba === "turmas" ? "Listas de chamada" : `${maiuscula(MESES[d.getMonth()])} de ${d.getFullYear()}` }),
+        el("h1", { class: "cab-titulo", texto: { hoje: "Meu dia", agenda: "Agenda", turmas: "Turmas" }[estado.aba] || "Meu dia" })),
       el("button", { class: "botao-cab" + (estado.buscando ? " girando" : ""), "aria-label": "Atualizar com os dados do notebook",
         onclick: abrirSincronia }, icone("sync")),
-      el("button", { class: "botao-cab", "aria-label": "Voltar para hoje", onclick: () => irDia(hoje()) }, icone("hoje"))),
-    el("div", { class: "semana" }, dias));
+      estado.aba === "turmas" ? null : el("button", { class: "botao-cab", "aria-label": "Voltar para hoje", onclick: () => irDia(hoje()) }, icone("hoje"))),
+    estado.aba === "turmas" ? null : el("div", { class: "semana" }, dias)].filter(Boolean));
 }
 
 function linhaItem(it) {
@@ -291,17 +293,52 @@ function abaAgenda() {
   ];
 }
 
+// Turmas: só nome e nº de chamada (o resto da ficha fica no notebook)
+function abaTurmas() {
+  const out = [...linhaSinc()];
+  const turmas = (estado.dados && estado.dados.turmas) || [];
+  if (!estado.dados || !turmas.length) {
+    out.push(el("section", { class: "cartao pilha" }, el("h2", { texto: "Listas das turmas" }),
+      el("p", { texto: estado.dados && estado.dados.turmas
+        ? "Nenhuma turma com alunos ainda. Cadastre os alunos no notebook, em Escolas e turmas."
+        : "As listas de alunos chegam aqui quando o notebook enviar a agenda de novo (versão 2.4 ou mais nova)." })));
+    return out;
+  }
+  const sel = turmas[estado.turma];
+  if (sel) {
+    const e = escola(sel.e);
+    out.push(el("button", { class: "voltar", onclick: () => { estado.turma = null; desenhar(); } }, icone("esq"), el("span", { texto: "Todas as turmas" })));
+    out.push(el("section", { class: "cartao lista" },
+      el("div", { class: "cartao-topo" }, el("h2", { texto: sel.n }), el("span", { class: "n", texto: String(sel.a.length) })),
+      e ? el("div", { class: "item-sub turma-escola" }, marcaEscola(e) || bolinha(e.c), el("span", { texto: e.n })) : null,
+      sel.a.length
+        ? el("ol", { class: "chamada" }, sel.a.map(([n, nome]) => el("li", {}, el("span", { class: "num", texto: n === null ? "–" : String(n) }), el("span", { texto: nome }))))
+        : el("p", { class: "vazio", texto: "Nenhum aluno nesta turma ainda." })));
+    return out;
+  }
+  out.push(el("section", { class: "cartao lista" }, turmas.map((t, i) => {
+    const e = escola(t.e);
+    const sub = [e && e.n, `${t.a.length} ${t.a.length === 1 ? "aluno" : "alunos"}`].filter(Boolean).join(", ");
+    return el("button", { class: "linha-turma", onclick: () => { estado.turma = i; desenhar(); } },
+      el("div", {}, el("p", { class: "item-titulo", texto: t.n }), el("div", { class: "item-sub" }, marcaEscola(e), el("span", { texto: sub }))),
+      icone("dir"));
+  })));
+  out.push(el("p", { class: "nota-rodape", texto: "Aqui aparecem só o nome e o número de chamada. A ficha de cada aluno fica no notebook." }));
+  return out;
+}
+
 function desenharBarra() {
   const botao = (aba, rotulo, ic) => el("button", { class: "aba", "aria-current": estado.aba === aba ? "page" : null,
-    onclick: () => { estado.aba = aba; desenhar(); } }, icone(ic), el("span", { texto: rotulo }));
-  document.getElementById("barra").replaceChildren(botao("hoje", "Hoje", "sol"), botao("agenda", "Agenda", "mes"));
+    onclick: () => { estado.aba = aba; estado.turma = null; desenhar(); } }, icone(ic), el("span", { texto: rotulo }));
+  document.getElementById("barra").replaceChildren(botao("hoje", "Hoje", "sol"), botao("agenda", "Agenda", "mes"), botao("turmas", "Turmas", "turmas"));
 }
 
 function desenhar() {
   desenharCabeca();
   const corpo = document.getElementById("corpo");
   const rolagem = corpo.scrollTop;
-  corpo.replaceChildren(...(estado.aba === "hoje" ? abaHoje() : abaAgenda()).filter(Boolean));
+  const aba = { hoje: abaHoje, agenda: abaAgenda, turmas: abaTurmas }[estado.aba] || abaHoje;
+  corpo.replaceChildren(...aba().filter(Boolean));
   corpo.scrollTop = rolagem;
   desenharBarra();
 }
